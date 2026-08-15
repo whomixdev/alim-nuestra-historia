@@ -9,6 +9,20 @@ npm install
 npm run dev
 ```
 
+## Página publicada en GitHub Pages
+
+La experiencia está preparada para abrirse directamente en:
+
+`https://whomixdev.github.io/alim-nuestra-historia/`
+
+El archivo `index.html`, la carpeta `github-assets/` y la copia de `photos/`
+forman la versión que GitHub Pages muestra en el navegador. Para regenerarla
+después de cambiar textos, estilos o fotografías:
+
+```bash
+npm run build:github
+```
+
 ## Qué puedes editar
 
 - `app/config.ts`: nombre, palabra de acceso, fechas y funciones opcionales.
