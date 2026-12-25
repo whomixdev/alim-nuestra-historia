@@ -1,0 +1,184 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#09071b"><title>En cada universo, tú ♡</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07061a;color:#fffbfc;text-align:center;font:16px system-ui;overflow:hidden}canvas,main,section{position:fixed;inset:0;width:100%;height:100%}canvas{touch-action:none}#sky{background:radial-gradient(ellipse at 50% 34%,#37153d66,transparent 54%),linear-gradient(160deg,#090822,#100921 60%,#07061a)}
+main{display:flex;flex-direction:column;align-items:center;justify-content:center;transition:.65s;pointer-events:none}button{pointer-events:auto;cursor:pointer;color:inherit;background:#19142dce;border:1px solid #ffddee44;padding:12px 18px;border-radius:40px;font:500 14px system-ui;min-height:44px;transition:.25s}button:hover{border-color:#ffcddd;transform:translateY(-2px)}button:active{transform:scale(.96)}
+small{font:500 11px system-ui;letter-spacing:.28em;text-transform:uppercase;color:#ffcfbd}#space{height:min(46dvh,86vw);width:100%}h1{font:normal clamp(38px,min(10vw,7.7vh),88px)/1 Georgia,serif;letter-spacing:-.045em;margin:0}i{color:#ffb3cb}p{font:normal clamp(16px,2.2vh,20px)/1.5 Georgia,serif;color:#eddfea;margin:2vh 0 3vh;max-width:90vw}
+.primary{background:linear-gradient(110deg,#ffdfc9,#ffafca);color:#36132b;font-weight:650;padding:16px 26px;box-shadow:0 0 36px #ff679733;border:0}
+footer{margin-top:3.6vh;font:italic 17px Georgia;color:#dfb7c9}section{pointer-events:none}header,nav{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:18px;gap:8px}header{top:env(safe-area-inset-top);background:linear-gradient(#09071b,transparent)}nav{bottom:env(safe-area-inset-bottom);justify-content:center;background:linear-gradient(transparent,#09071b)}#hint{position:absolute;top:80px;width:100%;font:italic 18px Georgia;text-shadow:0 1px 5px black}dialog{background:radial-gradient(ellipse at top,#41213f,#110e25 80%);color:white;border:1px solid #ffc4df55;border-radius:28px;width:min(420px,92vw);padding:42px 24px 30px}dialog::backdrop{background:#040315aa}dialog[open]{animation:show .35s ease-out}@keyframes show{from{opacity:0;transform:translateY(14px)}}#msg{font-size:22px;white-space:pre-line}#closeBtn{position:absolute;top:2px;right:0;background:none;border:none;font-size:21px}#stats{position:fixed;top:0;left:0;background:black;font:12px monospace;pointer-events:none}#mark{font:32px Georgia;margin-bottom:16px}input{width:100%;padding:14px;border-radius:14px;margin-bottom:18px} [hidden]{display:none!important}
+@media(max-width:660px){h1{font-size:min(12vw,7vh)}i{display:block}nav button,header button{padding:10px 13px;font-size:13px}nav{padding:12px}small{font-size:10px}#space{height:min(41dvh,86vw)}}
+@media(max-height:540px){#space{height:35dvh}h1{font-size:7vh}i{display:inline}footer{display:none}p{font-size:14px;margin:1vh}p br{display:none}.primary{padding:10px 16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<canvas id="sky"></canvas><canvas id="view"></canvas>
+<main id="home"><small>✦　 Para Milagros 　✦</small><div id="space"></div><h1>Feliz Navidad, <i>mi amada</i></h1><p>Te amo un montón, mi vida.<br> Una carta me quedó pequeña, así que te hice un universo.</p><button class="primary" id="enter">Descubre lo que siento por ti　✧</button><footer>Con amor, Whom ♡</footer></main>
+<section hidden id="world"><header><button id="back">‹　Inicio</button><span id="count"></span><button id="wish">Pide un deseo</button></header><div id="hint">Desliza el cielo y toca una estrella</div><nav><button id="autoBtn">▷ Viajar</button><button id="randomBtn" class="primary">Otra estrella ✦</button><button id="letter">♡ Carta</button></nav></section>
+<dialog id="card"><button id="closeBtn" aria-label="Cerrar">×</button><div id="mark">✦</div><small id="label"></small><p id="msg"></p><input hidden id="dream" maxlength="180" placeholder="Mi deseo…" aria-label="Mi deseo"><button id="next" class="primary">Siguiente estrella</button></dialog><output id="stats"></output>
+<script>
+const $=id=>document.getElementById(id), sky=$('sky'),view=$('view'),ctx=view.getContext('2d'),card=$('card'),R=Math.random,{sin,cos,PI,min,max,hypot}=Math,T=PI*2,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
+const colors=['#ff83b9','#c59aff','#8acaff','#ffd384','#fff1ec','#ff617f','#ffcf63']
+function glow(c,x,y,r,col,a=1){
+ let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,col+'00');c.globalAlpha=a;c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r);c.globalAlpha=1
+}
+function spark(c,x,y,r,col){
+ glow(c,x,y,r,col,.44);glow(c,x,y,r*.38,col,.86)
+ c.fillStyle='#fffefa';c.beginPath()
+ for(let i=0;i<8;i++){let a=i*PI/4,s=r*(i%2?.065:i%4?.72:.53);c.lineTo(x+s*cos(a),y+s*sin(a))}
+ c.fill()
+}
+const heart=document.createElement('canvas');heart.width=1200;heart.height=960
+let h=heart.getContext('2d');h.globalCompositeOperation='lighter'
+function pos(t,f){return [600+390*sin(t)**3*f,460-24*(13*cos(t)-5*cos(2*t)-2*cos(3*t)-cos(4*t)+2)*f]}
+for(let i=0;i<18500;i++){
+ let t=R()*T,f=i<10000?1+(R()-.5)*R()*.24:Math.sqrt(R())*1.04,[x,y]=pos(t,f),col=x<570+sin(y/70)*65?'#fa487e':'#ae58ff',s=R()**5*3+.7
+ x+=(R()-.5)*20;y+=(R()-.5)*20
+ if(i%15===0)glow(h,x,y,30+R()*60,col,.036)
+ h.globalAlpha=.18+.81*R();h.fillStyle=i%4?col:'#ffdada';h.fillRect(x,y,s,s);h.globalAlpha=1
+ if(i%138===0)spark(h,x,y,6+R()*26,col)
+}
+for(let i=0;i<3;i++){
+ h.beginPath();h.ellipse(600,468,552+i*10,112+i*8,-.27,0,T);h.strokeStyle=['#ffceba99','#ffb8cd44','#fff6'][i];h.lineWidth=1.5;h.stroke()
+}
+for(let i=0;i<540;i++){
+ let a=R()*T,x=551*cos(a),y=(112+R()*22)*sin(a)
+ spark(h,600+x*.964+y*.267,468+y*.964-x*.267,i%43?R()*6:25,'#ffc078')
+}
+let W,H,D,size,cy,quality=1,phase=0,start=0,clock=0,last=0,frames=0,elapsed=0,fast=0
+function resize(){
+ W=innerWidth;H=innerHeight;D=min(devicePixelRatio,1.8,Math.sqrt(3000000/W/H))
+ sky.width=W*D;sky.height=H*D;resolution()
+ let b=$('space').getBoundingClientRect();if(b.height){size=min(W*1.03,b.height*1.45);cy=b.top+b.height*.5}
+ let c=sky.getContext('2d');c.scale(D,D);c.globalCompositeOperation='lighter'
+ for(let i=0;i<820;i++){
+ let x=R()*W,y=H*(.54-.37*x/W+.13*sin(x/W*6)+(R()+R()-1)*.31)
+ glow(c,x,y,min(W,H)*(.025+R()*.21),x<W/2?'#5042ad':'#922973',R()*.038)
+ }
+ for(let i=0;i<W*H/315;i++){
+ let x=R()*W,y=R()*H,s=.35+R()**6*1.5
+ if(i%57===0)spark(c,x,y,3+R()*10,i%2?'#ffad89':'#abafff')
+ else{c.fillStyle='rgba(255,232,248,'+(.12+R()*.7)+')';c.fillRect(x,y,s,s)}
+ }
+}
+function resolution(){let d=D*quality;view.width=W*d;view.height=H*d;ctx.setTransform(d,0,0,d,0,0)}
+onresize=resize;resize()
+</script>
+<script>
+const groups=[
+['Razones para amarte','Amo|Me enamora|Me hace sonreír|Me derrite|Qué bonito es recordar','tu risa cuando ya ni puedes terminar la historia|la manera en que dices mi nombre|tu carita de sueño|ese abrazo tuyo que me reinicia el día|cómo haces que una tarde cualquiera se vuelva especial|esa mirada que me dice «ya sé lo que estás pensando»|tu emoción cuando algo te sale bien|cómo encuentras tiempo para preguntarme si ya comí|tu voz cuando me cuentas algo que te ilusiona|tu lado juguetón|cómo me haces perder el hilo con una sonrisa|tu forma de querer sin hacer ruido|lo fácil que es reírnos de cualquier tontería|esa ternura que se te escapa sin darte cuenta|cómo me haces sentir en casa|la paz de tenerte cerquita|tu manera de darle color a mis días|lo bien que se siente caminar a tu lado|esa confianza de poder ser yo contigo|cómo hasta el silencio se siente bonito contigo'],
+['Lo que admiro de ti','Admiro|Me inspira|Qué suerte poder ver de cerca|Me llena de orgullo|Ojalá vieras con mis ojos','tu empeño en sacar adelante tus ideas|la paciencia que tienes para aprender|tu valentía para empezar de nuevo|el cariño que pones en cada detalle|tu forma de cuidar a quienes amas|tu creatividad cuando algo se complica|esa fuerza que tienes incluso cuando dudas|cómo defiendes lo que para ti importa|tu manera de escuchar con el corazón|la pasión con la que hablas de tus proyectos|tu capacidad de encontrar algo bueno en un día difícil|cómo vas construyendo tu propio camino'],
+['Nuestros sueños','Sueño con|Un día quiero|Qué bonito sería|Me emociona imaginar que vamos a|Si me regalas un día entero, quisiera','ver el amanecer contigo frente al mar|bailar contigo en la cocina mientras se enfría la cena|escoger juntos los adornos del árbol|armar un álbum de nuestras fotos más graciosas|perdernos por las calles de una ciudad nueva|prepararte el desayuno y llevártelo a la cama|aprender a cocinar tu plato favorito|ver una lluvia de estrellas bajo una misma manta|salir contigo sin planes y volver con mil historias|hacer un picnic y quedarnos hasta que salga la luna'],
+['Mis promesas','Te prometo|Quiero|Voy a|Me comprometo a|Amarte también es','escucharte sin apurar tus palabras|hacerte espacio en mis días ocupados|celebrar tus logros, hasta los que tú llamas pequeños|cuidar la confianza que me das|preguntarte qué necesitas antes de asumirlo|respetar tus tiempos y tus silencios|seguir invitándote a citas aunque pasen los años|pedirte perdón cuando me equivoque|acompañarte sin decidir por ti|recordarte lo mucho que vales cuando se te olvide'],
+['Para ti','Esta Navidad te deseo|Mi amor, mereces|Hoy le pedí al cielo para ti|Si pudiera envolverte un regalo, sería|Para el año que viene te deseo','un montón de mañanas sin apuro|una noticia que te haga saltar de alegría|un descanso de todo lo que te pesa|un abrazo que dure lo que necesites|un año lleno de primeras veces bonitas|un sueño cumplido antes de lo esperado|una tarde entera para hacer lo que más te gusta|una razón nueva para sonreír cada día|un camino lleno de gente que crea en ti|un diciembre que recuerdes con cariño'],
+['Lo que siento','Milagros,|Mi vida,|Amor, te confieso que|Cuando pienso en ti,|Alim,','me dan ganas de abrazarte un ratito más|se me olvida que quería hacerme el serio|me sale una sonrisa en plena calle|me gusta imaginar cómo seremos de viejitos|siento que la distancia se queda corta para todo este cariño|me acuerdo de lo bonito que es tener a quién contarle mi día|vuelvo a creer en las casualidades bonitas|hasta los lunes me parecen un buen día para enamorarme|me entran ganas de dejarte una notita en el bolsillo|pienso que te volvería a elegir en cualquier universo']]
+const notes=[]
+groups.forEach(([title,a,b],k)=>{let ends=b.split('|');a.split('|').forEach((p,j)=>ends.forEach((q,i)=>notes.push({k,title,text:p+' '+q+'.'})))})
+const extra=[
+'Me gustaría poder guardar ese instante para los días largos.|Y sí, seguro que en ese momento me quedo mirándote como un tonto.|De esas cosas chiquitas está hecho mi «te amo».|Si me ves sonreír sin motivo, ya sabes por qué.|Eso también es hogar para mí.|Te daría un beso por cada vez que me pasa.|A veces me pregunto si te das cuenta.|Por eso, cinco minutos más contigo siempre me saben a poco.',
+'Cuando te cueste reconocerlo, aquí estaré para recordártelo.|Me encanta ser testigo de todo lo que estás creciendo.|Tienes en mí a alguien que siempre va a aplaudirte.|Qué orgulloso estoy de ti, Alim.|Aprendo de ti mucho más de lo que imaginas.|Es una de esas cosas que te hacen tan tú.|Nunca dejes de darte crédito por eso.',
+'Yo me encargo de las fotos, tú de salir preciosa como siempre.|¿Lo anotamos en nuestra lista de pendientes?|Con eso ya me harías el día.|Y después repetirlo, porque una vez me va a saber a poco.|Ya me estoy imaginando tu carita.|Ese sería mi plan favorito para dos.|Que el celular se quede en el bolsillo ese día.',
+'Espero que lo notes en mis acciones.|Eso quiero que signifique mi «aquí estoy».|Quiero que te sientas querida también en lo cotidiano.|Cuenta conmigo, mi amor.|Es mi manera de cuidar lo nuestro.|Voy a tenerlo presente hasta en los días difíciles.|Me importa mucho que lo sepas.',
+'Y quiero estar cerquita para verlo.|Lo deseo con todas mis ganas, mi vida.|Si pudiera, lo dejaría hoy debajo de tu árbol.|Ojalá la vida te sorprenda por partida doble.|Hoy esa es mi petición a las estrellas.|Por eso brindo esta medianoche.|Te quiero ver feliz, Alim.',
+'Tenía ganas de decírtelo así de sencillo.|Y aquí estoy, dejándotelo escrito en el cielo.|Te mandaría un audio, pero se me escucharía la sonrisa.|Ven, te debo un abrazo.|Te amo, bonita.|Eso era lo que te quería contar bajito.|Guárdame un besito para cuando nos veamos.'
+]
+notes.forEach((n,i)=>{let lines=extra[n.k].split('|');if(i%4!==0)n.text+=' '+lines[(i+Math.floor(i/10))%lines.length]})
+const letters=[
+'Milagros, mientras hacía este cielo me imaginaba tu dedo escogiendo una estrella. Me dio risa pensar que podía escribirte cientos de cosas y aun así querer estar ahí para decirte una más al oído.',
+'Si hoy pudiera detener el reloj, lo haría justo después de darte un abrazo. Me quedaría ahí, escuchando tu respiración, sin estar pendiente de la hora ni de nada más.',
+'Hay una versión de nosotros que me encanta imaginar. Estamos de viejitos, discutimos por quién se quedó dormido viendo la película y la ponemos desde el principio. Por quinta vez.',
+'Mi deseo esta Navidad es que, cuando tengas un día pesado, puedas volver aquí. Escoge una luz cualquiera y acuérdate de que hay alguien que te quiere incluso en esos días en que te cuesta quererte.',
+'Te hice un universo porque una sola carta me quedaba demasiado pequeña para explicarte todo lo que siento por ti. Y aunque recorras cada estrella, todavía me quedará muchísimo por decirte.\n\nFeliz Navidad, mi amada Milagros.\nTu Whom ♡']
+letters.forEach(text=>notes.push({k:6,title:'Carta de Navidad',text}))
+let seen=new Set(),key='whom-navidad26'
+try{seen=new Set(JSON.parse(localStorage.getItem(key)||'[]'))}catch{}
+function progress(){$('count').textContent='✧ '+seen.size+' / 365'}
+progress()
+let camX=0,camY=0,zoom=1,dx=0,dy=0,auto=false,visible=[],pointers=new Map(),moved=false,focus=null
+const stars=notes.map((n,i)=>{
+ let j=i*153%365,a=j*2.39996,r=86*Math.sqrt(j+.5)
+ return {i,x:r*cos(a),y:r*sin(a),z:sin(i*37)*.14,c:colors[n.k]}
+})
+const dots=Array.from({length:460},()=>[R(),R(),R()])
+const sprites=colors.map(col=>{let el=document.createElement('canvas');el.width=el.height=110;spark(el.getContext('2d'),55,55,54,col);return el})
+function frame(now){
+ requestAnimationFrame(frame)
+ let dt=min(80,now-last);last=now;clock+=dt;frames++;elapsed+=dt
+ if(elapsed>1300){
+ let fps=1000*frames/elapsed,old=quality
+ fast=fps>55?fast+1:0
+ if(fps<48)quality=max(.55,quality-.15)
+ if(fast>=5){quality=min(1,quality+.1);fast=0}
+ if(old!==quality)resolution()
+ if(location.search.includes('debug=1'))$('stats').textContent=Math.round(fps)+' FPS · '+Math.round(quality*100)+'% · '+view.width+'×'+view.height
+ elapsed=frames=0
+ }
+ let t=reduce?0:clock/1000,p=phase===1?min(1,(now-start)/(reduce?1:2300)):phase===2?1:0
+ ctx.clearRect(0,0,W,H)
+ if(p===1&&phase===1){phase=2;$('world').hidden=false;$('back').focus({preventScroll:true})}
+ if(p<1){
+ let s=size*(1+.022*sin(t*3)-.16*sin(p*PI)+5*p**5)
+ ctx.globalAlpha=1-p**2;ctx.save();ctx.translate(W/2,cy+(H/2-cy)*p);ctx.rotate(.024*sin(t));ctx.drawImage(heart,-s/2,-s*.4,s,s*.8);ctx.restore();ctx.globalAlpha=1
+ }
+ for(let i=0;i<dots.length*quality;i++){
+ let [u,v,z]=dots[i],f=1+12*p**3*z
+ let x=(((u*W-camX*z*.35)%W+W)%W-W/2)*f+W/2,y=(((v*H-camY*z*.35-t*z*3)%H+H)%H-H/2)*f+H/2
+ if(p===1){x=(x+W*9)%W;y=(y+H*9)%H}
+ ctx.globalAlpha=.55+.4*sin(i+t*2);ctx.fillStyle='#fff1de'
+ if(i%21===0)ctx.drawImage(sprites[i%6],x-9,y-9,18,18)
+ else ctx.fillRect(x,y,z*2,z*2)
+ }
+ ctx.globalAlpha=1
+ if(p<.45)return
+ if(!card.open&&!pointers.size){
+ if(auto){travel=min(1,travel+dt/5500);let u=travel*travel*(3-2*travel);camX=originX*(1-u)+820*cos(tour)*u;camY=originY*(1-u)+820*sin(tour)*u;tour+=dt*.00008}
+ else{camX+=dx*dt;camY+=dy*dt;dx*=.93**(dt/16);dy*=.93**(dt/16)}
+ }
+ bound();visible=[];let scale=zoom*min(1,(p-.45)*1.82)**2
+ ctx.globalAlpha=min(1,(p-.45)*2)
+ for(let a of stars){
+ let x=W/2+(a.x-camX)*scale,y=H/2+(a.y-camY)*scale
+ if(x< -40||x>W+40||y< -40||y>H+40)continue
+ let r=(a.i>=360?39:24)*(1+a.z+.1*sin(t*2+a.i))*min(1.35,Math.sqrt(zoom))
+ visible.push({x,y,i:a.i})
+ ctx.drawImage(sprites[notes[a.i].k],x-r,y-r,2*r,2*r)
+ if(seen.has(a.i)||a.i>=360){ctx.strokeStyle=a.c+'aa';ctx.beginPath();ctx.arc(x,y,16,0,T);ctx.stroke()}
+ }
+ ctx.globalAlpha=1
+}
+let tour=0,travel=0,originX=0,originY=0
+function bound(){let d=hypot(camX,camY);if(d>1650){camX*=1650/d;camY*=1650/d}}
+function toggle(v){auto=v;travel=0;originX=camX;originY=camY;$('autoBtn').textContent=v?'Ⅱ Pausa':'▷ Viajar';tour=Math.atan2(camY,camX);dx=dy=0}
+$('enter').onclick=()=>{phase=1;start=performance.now();$('home').style.opacity=0;$('home').inert=true}
+$('back').onclick=()=>{toggle(false);phase=camX=camY=0;zoom=1;$('world').hidden=true;$('home').style.opacity=1;$('home').inert=false;$('enter').focus()}
+function show(i){
+ toggle(false);focus=i
+ let n=notes[i];$('dream').hidden=true;$('label').textContent=n.title+' · '+String(i+1).padStart(3,'0');$('msg').textContent=n.text;$('mark').style.color=colors[n.k]
+ seen.add(i);progress();try{localStorage.setItem(key,JSON.stringify([...seen]))}catch{}
+ $('next').textContent=seen.size===365?'Leer el final':'Otra estrella ✦'
+ if(!card.open)card.showModal()
+}
+function pick(){let pool=stars.filter(a=>!seen.has(a.i));if(!pool.length)pool=stars;let a=pool[Math.floor(R()*pool.length)];camX=a.x;camY=a.y;show(a.i)}
+$('randomBtn').onclick=pick;$('letter').onclick=()=>show(364)
+$('next').onclick=()=>{if(focus===null){try{localStorage.setItem(key+'wish',$('dream').value);$('msg').textContent='Tu deseo se guardó en este navegador. ♡'}catch{$('msg').textContent='Este navegador no pudo guardar tu deseo.'}$('dream').hidden=true;focus=-1;$('next').textContent='Volver al cielo'}else if(focus===-1)card.close();else if(seen.size===365){show(364);focus=-1;$('next').textContent='Volver al cielo'}else pick()}
+$('wish').onclick=()=>{toggle(false);focus=null;$('mark').style.color='#ffcf90';$('label').textContent='Una estrella fugaz';$('msg').textContent='¿Qué le pedirías al cielo? Tu deseo se guarda solo en este navegador.';$('dream').hidden=false;try{$('dream').value=localStorage.getItem(key+'wish')||''}catch{}$('next').textContent='Guardar mi deseo';card.showModal()}
+$('closeBtn').onclick=()=>card.close()
+$('autoBtn').onclick=()=>toggle(!auto)
+function distance(){let [a,b]=pointers.values();return b?hypot(a.clientX-b.clientX,a.clientY-b.clientY):0}
+function magnify(f){zoom=max(.48,min(2.6,zoom*f))}
+view.onwheel=e=>{if(phase===2){toggle(false);magnify(Math.exp(-e.deltaY*.001))}}
+view.onpointerdown=e=>{if(phase!==2)return;toggle(false);view.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e);moved=pointers.size>1}
+view.onpointermove=e=>{
+ let a=pointers.get(e.pointerId);if(!a)return
+ let d=distance(),x=(a.clientX-e.clientX)/zoom,y=(a.clientY-e.clientY)/zoom
+ if(!moved&&hypot(x,y)*zoom<6)return
+ moved=true;pointers.set(e.pointerId,e)
+ if(d){magnify(distance()/d);dx=dy=0;return}
+ camX+=x;camY+=y;let m=max(16,e.timeStamp-a.timeStamp);dx=x/m;dy=y/m;bound()
+}
+view.onpointercancel=e=>{pointers.delete(e.pointerId);moved=true}
+view.onpointerup=e=>{
+ if(!pointers.delete(e.pointerId)||moved)return
+ let best=32,id=-1
+ for(let a of visible){let d=hypot(e.clientX-a.x,e.clientY-a.y);if(d<best){best=d;id=a.i}}
+ if(id>=0)show(id)
+}
+requestAnimationFrame(frame)
+</script></html>
