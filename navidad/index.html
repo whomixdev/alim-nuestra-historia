@@ -106,6 +106,8 @@ let gl,program,shiftX=0,shiftY=0,shiftZ=0
 function setup(){
  gl=dust.getContext('webgl',{alpha:true,antialias:false,depth:false})
  if(!gl)return
+ const info=gl.getExtension('WEBGL_debug_renderer_info')
+ if(info&&/swiftshader|llvmpipe|software rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))){gl=null;Q=.8;return}
  const g=gl;program=g.createProgram()
  function attach(kind,src){let s=g.createShader(kind);g.shaderSource(s,src);g.compileShader(s);if(!g.getShaderParameter(s,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(s));g.attachShader(program,s)}
  attach(g.VERTEX_SHADER,`attribute vec3 a;uniform vec3 offset;uniform vec4 motion;uniform vec4 lens;varying float light;
@@ -129,7 +131,7 @@ function field(alpha){
  if(!alpha)return
  g.uniform3f(program.offset,shiftX%1200,shiftY%1200,shiftZ%1200);g.uniform4f(program.motion,depth%1200,yaw,pitch,alpha)
  g.uniform4f(program.lens,F*2/W,F*2/H,D*Q,reduce?0:t);let n=parseInt(tints[zone].slice(1),16);g.uniform3f(program.tint,1,.64+(n>>8&255)/780,.63+(n&255)/720)
- g.drawArrays(g.POINTS,0,Math.floor(min(100000,22000+W*H*.05)*Q))
+ g.drawArrays(g.POINTS,0,Math.floor(min(65000,15000+W*H*.035)*Q))
 }
 const stars=Array.from({length:1250},()=>[R()*940-470,R()*940-470,R()*940,R()])
 function project(x,y,z){
@@ -166,7 +168,7 @@ function specials(x,y,r,a){
 }
 function universe(a,dt){
  field(a);ctx.globalAlpha=a
- for(let i=0;i<(gl?610:1150)*Q;i++){
+ for(let i=0;i<(gl?610:720)*Q;i++){
  let [x,y,z,v]=stars[i];z=(z-shiftZ%940+1410)%940-470;x=(x-shiftX%940+1410)%940-470;y=(y-shiftY%940+1410)%940-470
  let q=project(x,y,z);if(!q)continue
  let [X,B,d]=q,alpha=a*smooth((470-max(Math.abs(z),Math.abs(x),Math.abs(y)))/125)*smooth((d-10)/38)
@@ -262,19 +264,19 @@ function trip(k){
 function setZone(k){zone=k;$('tip').textContent='Desliza para mirar · Mantén pulsado para volar';$('dest').textContent=names[k]+' ﹀';sky.style.filter='hue-rotate('+[0,-36,37,62,14,-113,-17,-162,45][k]+'deg)'}
 function touring(v){run=v;$('autoBtn').innerHTML=v?'<b>Ⅱ</b>Pausa':'<b>▷</b>Viajar';if(v)since=t}
 function stop(){if(travel){setZone(travel.p>.5?travel.to:travel.from);travel=null;since=t}touring(false)}
-let last=0,samples=0,span=0,good=0,paused=false
+let last=performance.now(),samples=0,span=0,good=0,paused=false
 function frame(now){
  requestAnimationFrame(frame);let delta=(now-last)/1000;last=now
  if(document.hidden)return
  if(card.open){paused=true;return}
  if(paused){delta=.016;paused=false}
- let dt=min(.05,delta);t+=dt;if(!reduce)spin+=dt
+ let dt=min(.08,delta);t+=min(delta,1);if(!reduce)spin+=dt
  samples++;span+=min(.12,delta)
  if(span>1.5){let fps=samples/span,old=Q;good=fps>55?good+1:0;if(fps<47)Q=max(.55,Q-.15);if(good>4){Q=min(1,Q+.12);good=0}if(old!==Q)resolution();samples=span=0}
  ctx.clearRect(0,0,W,H);hits=[]
  if(!phase){intro(0);effects(dt);return}
  let p=phase===1?clamp((t-start)/(reduce?.25:6)):1
- if(p===1&&phase===1){phase=2;home.style.visibility="hidden";$('world').hidden=false;quiet=since=t;setZone(0)}
+ if(p===1&&phase===1)arrive()
  if(p<1){intro(p);if(!reduce)label(p<.5?'Hola, mi niña. ❤️':'Este cielo es para ti.',W/2,H*.69,min(29,W*.063),Math.abs(sin(p*T)))}
  $('world').classList.toggle('quiet',t-quiet>5)
  if(held&&t-held>.42&&points.length===1){velocity=mix(velocity,240,.08);if(t-held<.5){stop();surprise=t;held=t-.51}}
@@ -338,7 +340,10 @@ function orient(e){if(!gyro||e.alpha==null||e.beta==null||!phase||card.open)retu
  oldA=e.alpha;oldB=e.beta}
 async function motion(){try{if(!gyro&&DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')throw Error()
  gyro=!gyro;oldA=null;window[gyro?'addEventListener':'removeEventListener']('deviceorientation',orient);closeCard()}catch{note('✨','Ven, mi amor','Podemos recorrer el cielo con los dedos.',[['Seguir',closeCard]])}}
-$('enter').onclick=()=>{phase=1;start=t;home.style.opacity=0;home.inert=true;home.setAttribute('aria-hidden','true')}
+let arrival
+function arrive(){clearTimeout(arrival);if(phase!==1)return;phase=2;home.style.visibility='hidden';world.hidden=false;quiet=since=t;setZone(0)}
+document.addEventListener('visibilitychange',()=>{last=performance.now()})
+$('enter').onclick=()=>{phase=1;arrival=setTimeout(arrive,reduce?260:6060);start=t;home.style.opacity=0;home.inert=true;home.setAttribute('aria-hidden','true')}
 $('back').onclick=()=>{stop();phase=yaw=pitch=depth=velocity=0;zoom=1;setZone(0);world.hidden=true;field(0);home.style.visibility='visible';home.style.opacity=1;home.inert=false;home.removeAttribute('aria-hidden');$('enter').focus()}
 $('mail').onclick=mailbox;$('pick').onclick=()=>openStar();$('dest').onclick=$('mapBtn').onclick=map
 $('autoBtn').onclick=()=>{if(run||travel)stop();else touring(true)}
